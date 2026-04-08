@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 
 
 Array = NDArray[np.generic]
-BoolArray = NDArray[np.bool]
+BoolArray = NDArray[np.bool_]
 MaskedArray = np.ma.MaskedArray
 
 ArrayInput = Array | Sequence[Array]
