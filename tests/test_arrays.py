@@ -5,7 +5,7 @@ from typing import cast
 import numpy as np
 import pytest
 
-from bg_sub.arrays import finalize_output, is_array_sequence, normalize_array, prepare_masked_input, resolve_batch_masks, validate_array_sequence, validate_same_shape
+from bg_sub.arrays import finalize_output, is_array_sequence, to_float32, prepare_masked_input, resolve_batch_masks, validate_array_sequence, validate_same_shape
 from bg_sub.type_annot import MaskInput
 
 
@@ -25,7 +25,7 @@ def test_is_array_sequence_detection_behaviors() -> None:
 
 
 def test_normalize_array_converts_dtype_and_preserves_shape_and_metadata(img_u16: np.ndarray) -> None:
-    norm, src_dtype = normalize_array(img_u16)
+    norm, src_dtype = to_float32(img_u16)
     assert norm.dtype == np.float32
     assert src_dtype == img_u16.dtype
     assert norm.shape == img_u16.shape
@@ -34,7 +34,7 @@ def test_normalize_array_converts_dtype_and_preserves_shape_and_metadata(img_u16
 
 def test_normalize_array_rejects_non_ndarray() -> None:
     with pytest.raises(TypeError):
-        normalize_array([1, 2, 3])  # type: ignore[arg-type]
+        to_float32([1, 2, 3])  # type: ignore[arg-type]
 
 
 def test_validate_array_sequence_rejects_empty() -> None:

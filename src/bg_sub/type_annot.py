@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from typing import Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -13,3 +14,5 @@ MaskedArray = np.ma.MaskedArray
 ArrayInput = Array | Sequence[Array]
 MaskInput = BoolArray | Sequence[BoolArray]
 Statistic = Callable[..., np.ndarray]
+
+ExecutionMode = Literal["sequential", "thread"]

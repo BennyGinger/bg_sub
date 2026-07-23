@@ -28,7 +28,7 @@ def test_bg_sub_single_array_with_explicit_mask_works(img_u16: np.ndarray, mask_
 
 
 def test_bg_sub_single_array_mask_sequence_raises_type_error(img_u16: np.ndarray, mask_list: list[np.ndarray]) -> None:
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError):
         bg_sub(img_u16, sigma=0.0, size=3, mask=mask_list)
 
 
@@ -152,3 +152,81 @@ def test_bg_sub_stack_and_list_of_frames_both_run_without_asserting_equality(img
     assert isinstance(out_frames, list)
     assert out_stack.shape == stack.shape
     assert len(out_frames) == len(frames)
+
+@pytest.mark.parametrize(
+    "shape",
+    [
+        (64, 64),
+        (5, 64, 64),
+        (3, 5, 64, 64),
+    ],
+)
+def test_threaded_matches_sequential(
+    shape: tuple[int, ...],
+) -> None:
+    rng = np.random.default_rng(12345)
+    array = rng.integers(
+        0,
+        4000,
+        size=shape,
+        dtype=np.uint16,
+    )
+
+    sequential = bg_sub(
+        array,
+        execution="sequential",
+    )
+
+    threaded = bg_sub(
+        array,
+        execution="thread",
+        max_workers=4,
+    )
+
+    np.testing.assert_array_equal(
+        threaded,
+        sequential,
+    )
+
+def test_threaded_matches_sequential_with_mask() -> None:
+    rng = np.random.default_rng(12345)
+
+    array = rng.integers(
+        0,
+        4000,
+        size=(8, 64, 64),
+        dtype=np.uint16,
+    )
+
+    mask = np.zeros_like(array, dtype=bool)
+    mask[:, :5, :5] = True
+
+    sequential = bg_sub(
+        array,
+        mask=mask,
+        execution="sequential",
+    )
+
+    threaded = bg_sub(
+        array,
+        mask=mask,
+        execution="thread",
+        max_workers=4,
+    )
+
+    np.testing.assert_array_equal(
+        threaded,
+        sequential,
+    )
+    
+def test_invalid_execution_mode_raises() -> None:
+    array = np.ones((64, 64), dtype=np.uint16)
+
+    with pytest.raises(
+        ValueError,
+        match="Unsupported execution mode",
+    ):
+        bg_sub(
+            array,
+            execution="invalid",  # type: ignore[arg-type]
+        )

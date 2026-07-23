@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-
 import numpy as np
 from smo import SMO
 
 from bg_sub.type_annot import Array, MaskedArray, Statistic
 
 
-def build_smo(shape: tuple[int, ...], *, sigma: float | tuple[float, ...] = 0.0, size: int | tuple[int, ...] = 7,) -> SMO:
+def build_smo(shape: tuple[int, int], *, sigma: float | tuple[float, ...] = 0.0, size: int | tuple[int, ...] = 7,) -> SMO:
     """
     Build an SMO instance for a specific array shape.
     """
