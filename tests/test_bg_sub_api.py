@@ -220,7 +220,7 @@ def test_threaded_matches_sequential_with_mask() -> None:
     )
     
 def test_invalid_execution_mode_raises() -> None:
-    array = np.ones((64, 64), dtype=np.uint16)
+    array = np.ones((2, 64, 64), dtype=np.uint16)
 
     with pytest.raises(
         ValueError,
