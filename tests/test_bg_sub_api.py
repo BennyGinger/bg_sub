@@ -10,21 +10,21 @@ def test_bg_sub_single_array_returns_single_ndarray(img_u16: np.ndarray) -> None
     out = bg_sub(img_u16, sigma=0.0, size=3)
     assert isinstance(out, np.ndarray)
     assert out.shape == img_u16.shape
-    assert out.dtype == img_u16.dtype
+    assert out.dtype == np.float32
 
 
 def test_bg_sub_single_array_default_call_works(img_u16: np.ndarray) -> None:
     out = bg_sub(img_u16)
     assert isinstance(out, np.ndarray)
     assert out.shape == img_u16.shape
-    assert out.dtype == img_u16.dtype
+    assert out.dtype == np.float32
 
 
 def test_bg_sub_single_array_with_explicit_mask_works(img_u16: np.ndarray, mask_bool: np.ndarray) -> None:
     out = bg_sub(img_u16, sigma=0.0, size=3, mask=mask_bool)
     assert isinstance(out, np.ndarray)
     assert out.shape == img_u16.shape
-    assert out.dtype == img_u16.dtype
+    assert out.dtype == np.float32
 
 
 def test_bg_sub_single_array_mask_sequence_raises_type_error(img_u16: np.ndarray, mask_list: list[np.ndarray]) -> None:
@@ -32,14 +32,14 @@ def test_bg_sub_single_array_mask_sequence_raises_type_error(img_u16: np.ndarray
         bg_sub(img_u16, sigma=0.0, size=3, mask=mask_list)
 
 
-def test_bg_sub_batch_returns_list_same_length_and_preserves_shapes_dtypes(img_batch_same_shape: list[np.ndarray]) -> None:
+def test_bg_sub_batch_preserves_shapes_and_returns_float32(img_batch_same_shape: list[np.ndarray]) -> None:
     out = bg_sub(img_batch_same_shape, sigma=0.0, size=3)
     assert isinstance(out, list)
     assert len(out) == len(img_batch_same_shape)
     for in_arr, out_arr in zip(img_batch_same_shape, out, strict=True):
         assert isinstance(out_arr, np.ndarray)
         assert out_arr.shape == in_arr.shape
-        assert out_arr.dtype == in_arr.dtype
+        assert out_arr.dtype == np.float32
 
 
 def test_bg_sub_batch_mixed_shapes_raise_value_error(img_batch_mixed_shape: list[np.ndarray]) -> None:
@@ -115,14 +115,14 @@ def test_bg_sub_integer_image_with_one_saturated_pixel_runs(img_u16: np.ndarray)
     out = bg_sub(img_u16, sigma=0.0, size=3)
     assert isinstance(out, np.ndarray)
     assert out.shape == img_u16.shape
-    assert out.dtype == np.uint16
+    assert out.dtype == np.float32
 
 
 def test_bg_sub_float_image_runs_without_integer_auto_mask_path(img_float: np.ndarray) -> None:
     out = bg_sub(img_float, sigma=0.0, size=3)
     assert isinstance(out, np.ndarray)
     assert out.shape == img_float.shape
-    assert out.dtype == img_float.dtype
+    assert out.dtype == np.float32
 
 
 def test_bg_sub_3d_stack_input_runs_as_single_array(img_u16: np.ndarray) -> None:
@@ -130,7 +130,7 @@ def test_bg_sub_3d_stack_input_runs_as_single_array(img_u16: np.ndarray) -> None
     out = bg_sub(stack, sigma=0.0, size=3)
     assert isinstance(out, np.ndarray)
     assert out.shape == stack.shape
-    assert out.dtype == stack.dtype
+    assert out.dtype == np.float32
 
 
 def test_bg_sub_list_of_2d_frames_runs_as_batch(img_u16: np.ndarray) -> None:

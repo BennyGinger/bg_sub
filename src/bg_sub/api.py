@@ -75,13 +75,13 @@ def bg_sub(data: Array | Sequence[Array],
     Returns
     -------
     numpy.ndarray or list[numpy.ndarray]
-        Background-subtracted array(s), clipped to zero and cast back to the
-        source dtype.
+        Background-subtracted float32 array(s), preserving negative and
+        fractional corrected values. Masked pixels are returned as zero.
 
     Notes
     -----
     - Computation is performed internally in float32.
-    - Negative values are clipped to zero before returning.
+    - Output is always float32; negative values are retained.
     - The final two dimensions of each input array are interpreted as YX and
       all leading dimensions are flattened internally into frame batches.
     """

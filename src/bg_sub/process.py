@@ -26,10 +26,10 @@ def process_frame(job: FrameJob,
     worker threads processing frames with the same spatial shape and SMO
     configuration.
     """
-    frame_float, src_dtype = to_float32(job.frame)
+    frame_float = to_float32(job.frame)
     prepared = prepare_masked_input(frame_float, job.mask)
     corrected = run_smo(prepared, smo=smo, threshold=threshold, statistic=statistic)
-    return finalize_output(corrected, src_dtype=src_dtype)
+    return finalize_output(corrected)
 
 
 def process_batch(batch: ArrayBatch,

@@ -39,12 +39,9 @@ def build_input_batch(data: ArrayInput, mask: MaskInput | None = None,) -> Input
     )
 
 
-def to_float32(img: Array) -> tuple[Array, np.dtype]:
-    """
-    Convert the input array to float32 for processing and return the
-    converted array along with the source dtype.
-    """
-    return np.asarray(img, dtype=np.float32), img.dtype
+def to_float32(img: Array) -> Array:
+    """Convert input pixels to float32 for background estimation."""
+    return np.asarray(img, dtype=np.float32)
 
 
 def _validate_array(array: Array) -> None:
@@ -226,21 +223,9 @@ def prepare_masked_input(img_float: Array, mask: BoolArray | None) -> Array | Ma
     return np.ma.MaskedArray(img_float, mask=mask)
 
 
-def finalize_output(img: Array | MaskedArray, *, src_dtype: np.dtype) -> Array:
-    """
-    Convert SMO output to a standard ndarray, clip negatives to zero,
-    and cast back to the source dtype.
-    """
+def finalize_output(img: Array | MaskedArray) -> Array:
+    """Return signed float32 pixels; fill masked pixels with zero without clipping."""
     if np.ma.isMaskedArray(img):
         masked = cast(MaskedArray, img)
-        out = np.asarray(masked.filled(0), dtype=np.float32)
-    else:
-        out = np.asarray(img, dtype=np.float32)
-
-    np.maximum(out, 0, out=out)
-
-    if np.issubdtype(src_dtype, np.integer):
-        info = np.iinfo(src_dtype)
-        np.minimum(out, info.max, out=out)
-
-    return out.astype(src_dtype, copy=False)
+        return np.asarray(masked.filled(0), dtype=np.float32)
+    return np.asarray(img, dtype=np.float32)

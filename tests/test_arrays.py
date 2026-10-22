@@ -23,10 +23,9 @@ def test_build_input_batch_preserves_single_or_sequence_input() -> None:
     assert build_input_batch(tuple(item.reshape(1, 1) for item in arr_tuple)).single is False
 
 
-def test_normalize_array_converts_dtype_and_preserves_shape_and_metadata(img_u16: np.ndarray) -> None:
-    norm, src_dtype = to_float32(img_u16)
+def test_normalize_array_converts_dtype_and_preserves_shape(img_u16: np.ndarray) -> None:
+    norm = to_float32(img_u16)
     assert norm.dtype == np.float32
-    assert src_dtype == img_u16.dtype
     assert norm.shape == img_u16.shape
     assert np.allclose(np.asarray(norm), img_u16.astype(np.float32))
 
@@ -101,8 +100,10 @@ def test_resolve_batch_masks_one_mask_per_array(
 ) -> None:
     batches = build_input_batch(img_batch_same_shape, mask=mask_list).batches
     assert len(batches) == 2
-    np.testing.assert_array_equal(batches[0].jobs[0].mask, mask_list[0])
-    np.testing.assert_array_equal(batches[1].jobs[0].mask, mask_list[1])
+    for batch, expected in zip(batches, mask_list, strict=True):
+        mask = batch.jobs[0].mask
+        assert mask is not None
+        np.testing.assert_array_equal(mask, expected)
 
 
 def test_resolve_batch_masks_raises_on_wrong_mask_length(img_batch_same_shape: list[np.ndarray]) -> None:
@@ -129,6 +130,7 @@ def test_resolve_batch_masks_non_contiguous_view_autosaturation() -> None:
 
     mask = build_input_batch(view).batches[0].jobs[0].mask
     expected = view == np.iinfo(np.uint16).max
+    assert mask is not None
     np.testing.assert_array_equal(mask, expected)
 
 
@@ -144,41 +146,29 @@ def test_prepare_masked_input_returns_masked_array_with_mask_attached(
     mask_bool: np.ndarray,
 ) -> None:
     out = prepare_masked_input(img_float, mask=mask_bool)
-    assert np.ma.isMaskedArray(out)
+    assert isinstance(out, np.ma.MaskedArray)
     np.testing.assert_array_equal(out.mask, mask_bool)
 
 
-def test_finalize_output_integer_path_clips_negatives_and_caps_max() -> None:
-    img = np.array([-5.0, 10.0, 1e9], dtype=np.float32)
-    out = finalize_output(img, src_dtype=np.dtype(np.uint16))
-    expected = np.array([0, 10, 65535], dtype=np.uint16)
-    assert out.dtype == np.uint16
-    np.testing.assert_array_equal(out, expected)
+@pytest.mark.parametrize("dtype", [np.float32, np.float64, np.int16])
+def test_finalize_output_preserves_signed_values_as_float32(dtype) -> None:
+    """Keep negative values and avoid integer clipping or truncation."""
+    image = np.array([-5, 10, 30000], dtype=dtype)
+    output = finalize_output(image)
+    assert output.dtype == np.float32
+    np.testing.assert_array_equal(output, [-5, 10, 30000])
+
+
+def test_finalize_output_preserves_fractions_and_values_above_integer_range() -> None:
+    """Retain weak fractional residuals and large valid fluorescence values."""
+    output = finalize_output(np.array([-3.5, 2.25, 1e9], dtype=np.float64))
+    assert output.dtype == np.float32
+    np.testing.assert_array_equal(output, np.array([-3.5, 2.25, 1e9], dtype=np.float32))
 
 
 def test_finalize_output_masked_array_fills_masked_with_zero() -> None:
-    img = np.ma.MaskedArray(
-        data=np.array([-1.0, 5.0, 9.0], dtype=np.float32),
-        mask=np.array([True, False, True], dtype=bool),
-    )
-
-    out = finalize_output(img, src_dtype=np.dtype(np.float32))
-    expected = np.array([0.0, 5.0, 0.0], dtype=np.float32)
-    assert out.dtype == np.float32
-    np.testing.assert_array_equal(out, expected)
-
-
-def test_finalize_output_float_path_clips_negatives_without_integer_cap() -> None:
-    img = np.array([-3.5, 2.25, 1e9], dtype=np.float32)
-    out = finalize_output(img, src_dtype=np.dtype(np.float32))
-    expected = np.array([0.0, 2.25, 1e9], dtype=np.float32)
-    assert out.dtype == np.float32
-    assert np.allclose(np.asarray(out), expected)
-
-
-def test_finalize_output_signed_integer_path() -> None:
-    img = np.array([-5.0, 10.0, 1e9], dtype=np.float32)
-    out = finalize_output(img, src_dtype=np.dtype(np.int16))
-    expected = np.array([0, 10, 32767], dtype=np.int16)
-    assert out.dtype == np.int16
-    np.testing.assert_array_equal(out, expected)
+    """Keep existing mask handling while preserving unmasked negative residuals."""
+    image = np.ma.MaskedArray(data=[-1.0, -5.0, 9.0], mask=[True, False, True])
+    output = finalize_output(image)
+    assert output.dtype == np.float32
+    np.testing.assert_array_equal(output, [0, -5, 0])
